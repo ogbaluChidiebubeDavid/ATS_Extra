@@ -24,3 +24,8 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+APYHUB_API_KEY = "APY0hihg8fNzpa5EXFbIq2rzOdE3g34qyhBprIUZvvuIOd3690tT24IAIhdFNzXGt7L20fBbrJ"

@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ATS Pro API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: ats
+    description: ATS operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,130 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ats/analyze:
+    post:
+      operationId: analyzeCV
+      tags: [ats]
+      summary: Analyze CV against job description
+      description: Extracts CV text (from PDF or raw text) and scans it against a job description to find missing keywords and an ATS score
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCVRequest"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCVResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /ats/rewrite:
+    post:
+      operationId: rewriteCV
+      tags: [ats]
+      summary: Rewrite CV to pass ATS filters
+      description: Rewrites the CV content to include missing keywords and optimize for ATS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RewriteCVRequest"
+      responses:
+        "200":
+          description: Rewritten CV
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewriteCVResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /ats/cover-letter:
+    post:
+      operationId: generateCoverLetter
+      tags: [ats]
+      summary: Generate tailored cover letter
+      description: Generates a personalized cover letter based on the CV and job description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoverLetterRequest"
+      responses:
+        "200":
+          description: Generated cover letter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverLetterResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /ats/extract-pdf:
+    post:
+      operationId: extractPdfText
+      tags: [ats]
+      summary: Extract text from a PDF file (base64)
+      description: Uses ApyHub to extract plain text from a base64-encoded PDF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractPdfRequest"
+      responses:
+        "200":
+          description: Extracted text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractPdfResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +158,125 @@ components:
           type: string
       required:
         - status
-
+    AnalyzeCVRequest:
+      type: object
+      properties:
+        cvText:
+          type: string
+          description: Plain text content of the CV
+        jobDescription:
+          type: string
+          description: Full job description text
+      required:
+        - cvText
+        - jobDescription
+    AnalyzeCVResponse:
+      type: object
+      properties:
+        score:
+          type: number
+          description: ATS match score from 0 to 100
+        matchedKeywords:
+          type: array
+          items:
+            type: string
+          description: Keywords from job description found in CV
+        missingKeywords:
+          type: array
+          items:
+            type: string
+          description: Important keywords missing from CV
+        summary:
+          type: string
+          description: Brief summary of the analysis
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: Actionable suggestions to improve ATS score
+      required:
+        - score
+        - matchedKeywords
+        - missingKeywords
+        - summary
+        - suggestions
+    RewriteCVRequest:
+      type: object
+      properties:
+        cvText:
+          type: string
+          description: Original CV text
+        jobDescription:
+          type: string
+          description: Target job description
+        missingKeywords:
+          type: array
+          items:
+            type: string
+          description: Keywords to incorporate into the rewrite
+      required:
+        - cvText
+        - jobDescription
+    RewriteCVResponse:
+      type: object
+      properties:
+        rewrittenCV:
+          type: string
+          description: The ATS-optimized rewritten CV text
+        changesHighlights:
+          type: array
+          items:
+            type: string
+          description: List of key changes made
+      required:
+        - rewrittenCV
+        - changesHighlights
+    CoverLetterRequest:
+      type: object
+      properties:
+        cvText:
+          type: string
+          description: CV text to extract experience from
+        jobDescription:
+          type: string
+          description: Target job description
+        applicantName:
+          type: string
+          description: Applicant's full name (optional)
+        companyName:
+          type: string
+          description: Target company name (optional)
+      required:
+        - cvText
+        - jobDescription
+    CoverLetterResponse:
+      type: object
+      properties:
+        coverLetter:
+          type: string
+          description: The generated tailored cover letter
+      required:
+        - coverLetter
+    ExtractPdfRequest:
+      type: object
+      properties:
+        fileBase64:
+          type: string
+          description: Base64-encoded PDF file content
+      required:
+        - fileBase64
+    ExtractPdfResponse:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Extracted plain text from the PDF
+      required:
+        - text
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
